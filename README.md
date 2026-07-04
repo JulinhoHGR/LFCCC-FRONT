@@ -1,265 +1,153 @@
-# LFCCC-FRONT
+# Vitrine — LFCCC Frontend
 
-Frontend do sistema de administração de recursos da **Liga Feminina de Combate ao Câncer (LCCC)** — vitrine e controle de loja de roupas, vendas, doações e relatórios financeiros.
+Interface de gestão da loja de roupas da LFCCC. Permite controlar estoque, registrar vendas e doações, e visualizar relatórios.
 
-[![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+## Stack
 
----
-
-## Sobre o projeto
-
-Aplicação web SPA para gestão operacional da vitrine da LCCC: cadastro de produtos (roupas e acessórios), registro de vendas, controle de doações recebidas e doadas, dashboard com indicadores e relatórios exportáveis.
-
-O frontend foi construído para integrar com um backend **FastAPI** via REST (`/api/v1`), com **fallback automático para `localStorage`** quando o backend está indisponível — ideal para desenvolvimento local e resiliência em produção.
-
----
+| Camada        | Tecnologia                                             |
+| ------------- | ------------------------------------------------------ |
+| Framework     | React 18 + TypeScript                                  |
+| Build         | Vite                                                   |
+| Estilo        | Tailwind CSS                                           |
+| Roteamento    | React Router v6                                        |
+| HTTP          | Fetch nativo (client próprio com retry e interceptors) |
+| Ícones        | Lucide React                                           |
+| Lint / Format | ESLint + Prettier                                      |
 
 ## Funcionalidades
 
-| Módulo | Descrição |
-|--------|-----------|
-| **Catálogo** | Vitrine visual com busca, filtros por categoria, ações rápidas de venda, edição e exclusão |
-| **Dashboard** | KPIs de produtos, vendas do dia, receita mensal, alertas de estoque e vendas recentes |
-| **Produtos** | CRUD completo com SKU, categorias, tamanhos, cores, preços, promoção e upload de imagem |
-| **Vendas** | Registro com quantidade, desconto, forma de pagamento, tamanho/cor e atualização de estoque |
-| **Doações** | Doações recebidas e doadas a pacientes (dinheiro, roupas, calçados) |
-| **Relatórios** | Receita, ticket médio, top produtos, vendas por pagamento, evolução diária e exportação CSV |
-| **Tema** | Modo claro/escuro com persistência em `localStorage` |
-| **Offline** | Fallback para `localStorage` quando `VITE_ENABLE_OFFLINE_FALLBACK=true` |
+- **Catálogo** — vitrine pública de produtos disponíveis
+- **Produtos** — CRUD completo com upload de imagem, controle de estoque, tamanhos e cores
+- **Vendas** — registro de vendas com desconto, método de pagamento e tamanho/cor selecionado
+- **Doações** — registro de itens e valores recebidos ou doados a pacientes
+- **Relatórios** — faturamento por período, top produtos, vendas por método de pagamento e gráfico de receita diária com exportação CSV
+- **Dashboard** — visão geral consolidada
+- **Tema** — dark/light com persistência local
 
-### Formas de pagamento suportadas
+## Pré-requisitos
 
-Dinheiro, cartão de crédito, cartão de débito, PIX e boleto.
+- Node.js ≥ 18
+- Backend rodando em `http://localhost:8000` (repositório `LFCC-BACK-DEVL`)
 
-### Categorias de produto
+## Instalação e execução
 
-Camiseta, calça, vestido, saia, jaqueta, calçado, acessório e outro.
+```bash
+# instalar dependências
+npm install
 
----
+# configurar variáveis de ambiente
+cp .env.example .env.local
+# edite .env.local conforme necessário
 
-## Stack tecnológica
+# desenvolvimento
+npm run dev
 
-| Camada | Tecnologia |
-|--------|------------|
-| Framework | React 18 + TypeScript |
-| Build | Vite 6 |
-| Estilização | Tailwind CSS 3 |
-| Roteamento | React Router 6 (lazy loading) |
-| HTTP | Axios (cliente customizado com retry) |
-| Ícones | Lucide React |
-| Testes | Vitest + Testing Library |
-| Qualidade | ESLint 9 + Prettier |
+# build de produção
+npm run build
 
----
+# preview do build
+npm run preview
+```
+
+## Variáveis de ambiente
+
+| Variável                       | Padrão                         | Descrição                                      |
+| ------------------------------ | ------------------------------ | ---------------------------------------------- |
+| `VITE_API_BASE_URL`            | `http://localhost:8000/api/v1` | URL base do backend                            |
+| `VITE_API_SERVER_URL`          | derivado                       | Origem para imagens (`/uploads/...`)           |
+| `VITE_API_TIMEOUT`             | `30000`                        | Timeout de requisições em ms                   |
+| `VITE_ENABLE_OFFLINE_FALLBACK` | `false`                        | Usa localStorage quando o backend não responde |
+
+> Em produção, mantenha `VITE_ENABLE_OFFLINE_FALLBACK=false`.
 
 ## Estrutura do projeto
 
 ```
 src/
-├── app/                    # App shell, router e providers globais
-├── pages/                  # Páginas por rota
-├── features/               # Módulos por domínio (products, sales, donations, reports, dashboard)
-│   └── */services/         # productService.ts (local) + productServiceApi.ts (API + fallback)
-├── entities/               # Tipos e contratos de domínio
+├── app/
+│   ├── App.tsx              # Entrypoint React
+│   ├── Router.tsx           # Rotas (lazy loading por página)
+│   └── providers/
+│       └── AppProviders.tsx # Composição de todos os Providers
+│
+├── entities/                # Tipos de domínio puros (sem lógica)
+│   ├── product.types.ts
+│   ├── sale.types.ts
+│   └── donation.types.ts
+│
+├── features/                # Módulos por domínio
+│   ├── products/
+│   │   ├── components/      # AddProductModal, EditProductModal, ProductList
+│   │   ├── context/         # ProductsContext (state global de produtos)
+│   │   ├── hooks/           # useProducts (filtros + stats)
+│   │   └── services/
+│   │       ├── productService.ts     # implementação localStorage (fallback)
+│   │       └── productServiceApi.ts  # implementação API (ativo)
+│   ├── sales/               # mesma estrutura
+│   ├── donations/           # mesma estrutura
+│   ├── dashboard/
+│   └── reports/
+│
+├── pages/                   # Composição por rota (thin wrappers)
+│   ├── CatalogPage.tsx
+│   ├── DashboardPage.tsx
+│   ├── ProductsPage.tsx
+│   ├── SalesPage.tsx
+│   ├── DonationsPage.tsx
+│   ├── ReportsPage.tsx
+│   └── NotFoundPage.tsx
+│
 └── shared/
-    ├── api/                # HTTP client, tipos de erro
-    ├── components/         # Design system (Button, Modal, Input, etc.)
-    ├── config/             # api.config.ts — URLs e endpoints
-    ├── context/            # Theme, Toast
-    ├── hooks/              # useApiError, useLocalStorage
-    └── utils/              # formatters, CSV, storage
+    ├── api/
+    │   ├── client.ts        # HttpClient com retry, timeout e auth token
+    │   └── types.ts         # StandardResponse<T>, ListResponse<T>, ApiError
+    ├── components/          # Badge, Button, Card, Input, Modal, Skeleton, ...
+    ├── config/
+    │   └── api.config.ts    # URLs e endpoints centralizados
+    ├── context/
+    │   ├── ThemeContext.tsx
+    │   └── ToastContext.tsx
+    ├── hooks/
+    │   ├── useApiError.ts   # normaliza erros de API em componentes
+    │   └── useLocalStorage.ts
+    └── utils/
+        ├── cn.ts            # classnames helper (clsx + tailwind-merge)
+        ├── csv.ts           # exportação de relatórios
+        ├── formatters.ts    # moeda, data, sanitizeText
+        └── storage.ts       # wrapper localStorage com prefixo
 ```
 
-Arquitetura orientada a **features**, com separação clara entre camada de apresentação, contexto de estado e serviços de dados.
+## Integração com o backend
 
-Documentação complementar:
+O cliente HTTP em `src/shared/api/client.ts` aponta para `VITE_API_BASE_URL`. Todas as respostas seguem o envelope:
 
-- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — fluxo de integração com API
-- [`BACKEND_INTEGRATION.md`](./BACKEND_INTEGRATION.md) — contrato de endpoints e troubleshooting
-- [`BACKEND_EXAMPLE.py`](./BACKEND_EXAMPLE.py) — exemplo funcional de FastAPI
-- [`SETUP_CHECKLIST.md`](./SETUP_CHECKLIST.md) — checklist de integração
+```ts
+// recurso único
+{ success: boolean; message: string; data: T }
 
----
-
-## Pré-requisitos
-
-- **Node.js** ≥ 20 (ver [`.nvmrc`](./.nvmrc))
-- **npm** ≥ 9
-- Backend FastAPI (opcional em dev com fallback offline)
-
----
-
-## Instalação e execução
-
-### 1. Clonar o repositório
-
-```bash
-git clone https://github.com/JulinhoHGR/LFCCC-FRONT.git
-cd LFCCC-FRONT
+// lista
+{ success: boolean; message: string; data: T[] }
 ```
 
-### 2. Instalar dependências
+O endpoint `/reports` é a exceção — retorna o objeto diretamente sem envelope.
 
-```bash
-npm install
-```
+O token de autenticação (quando implementado) deve ser injetado via `apiClient.setAuthToken(token)`. O interceptor de request já está configurado para adicionar o header `Authorization: Bearer <token>` automaticamente.
 
-### 3. Configurar variáveis de ambiente
+### Fallback offline
 
-```bash
-cp .env.example .env.local
-```
-
-Edite `.env.local` conforme seu ambiente. **Nunca commite este arquivo.**
-
-### 4. Iniciar o servidor de desenvolvimento
-
-```bash
-npm run dev
-```
-
-A aplicação abre em [http://localhost:5173](http://localhost:5173).
-
-### 5. Build de produção
-
-```bash
-npm run build
-npm run preview   # preview local do build
-```
-
----
-
-## Variáveis de ambiente
-
-| Variável | Obrigatória | Padrão | Descrição |
-|----------|-------------|--------|-----------|
-| `VITE_API_BASE_URL` | Não | `http://localhost:8000/api/v1` | URL base da API FastAPI |
-| `VITE_API_SERVER_URL` | Não | derivada da base | Origem do servidor para imagens (`/uploads/...`) |
-| `VITE_API_TIMEOUT` | Não | `30000` | Timeout das requisições (ms) |
-| `VITE_ENABLE_OFFLINE_FALLBACK` | Não | `false` | Usa `localStorage` se a API falhar |
-| `VITE_APP_NAME` | Não | `Vitrine` | Nome exibido na aplicação |
-| `VITE_ENABLE_ANALYTICS` | Não | `false` | Flag para analytics futuro |
-
-**Desenvolvimento local recomendado:**
-
-```env
-VITE_API_BASE_URL=http://localhost:8000/api/v1
-VITE_ENABLE_OFFLINE_FALLBACK=true
-```
-
-**Produção:**
-
-```env
-VITE_API_BASE_URL=https://seu-dominio.com/api/v1
-VITE_ENABLE_OFFLINE_FALLBACK=false
-```
-
----
+Quando `VITE_ENABLE_OFFLINE_FALLBACK=true`, cada serviço captura erros de rede e recorre ao localStorage com dados de seed. Útil durante o desenvolvimento sem backend.
 
 ## Scripts disponíveis
 
-| Script | Descrição |
-|--------|-----------|
-| `npm run dev` | Servidor de desenvolvimento (Vite) |
-| `npm run build` | Type-check + build de produção |
-| `npm run preview` | Preview do build local |
-| `npm run lint` | ESLint (max-warnings 0) |
-| `npm run lint:fix` | ESLint com auto-fix |
-| `npm run format` | Prettier em `src/**/*.{ts,tsx,css}` |
-| `npm run type-check` | Verificação TypeScript sem emit |
-| `npm run test` | Vitest em modo watch |
-| `npm run test:ui` | Vitest UI |
-| `npm run test:coverage` | Cobertura de testes |
-
----
-
-## Integração com backend
-
-O frontend consome a API REST com prefixo canônico `/api/v1`. Os contextos já utilizam os services com API:
-
-```typescript
-import { productServiceApi as productService } from '../services/productServiceApi';
+```bash
+npm run dev          # servidor de desenvolvimento
+npm run build        # build de produção (tsc + vite)
+npm run preview      # preview local do build
+npm run lint         # ESLint (zero warnings)
+npm run lint:fix     # ESLint com auto-fix
+npm run format       # Prettier em src/**
+npm run type-check   # tsc --noEmit
+npm run test         # Vitest
+npm run test:ui      # Vitest com interface visual
+npm run test:coverage
 ```
-
-### Endpoints esperados
-
-| Recurso | Métodos |
-|---------|---------|
-| Produtos | `GET`, `POST`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}`, `PATCH /{id}/stock` |
-| Vendas | `GET`, `POST` |
-| Doações | `GET`, `POST`, `DELETE /{id}` |
-| Saúde | `GET /health` |
-
-### Fluxo de dados
-
-```
-Página / Hook → Context → ServiceApi → HTTP Client → FastAPI
-                              ↓ (falha + fallback habilitado)
-                         localStorage
-```
-
-O cliente HTTP (`src/shared/api/client.ts`) inclui:
-
-- Retry com backoff exponencial para erros de rede
-- Timeout configurável
-- Interceptadores de erro tipados (`ApiError`)
-- Suporte preparado para autenticação JWT (`setAuthToken`)
-
-Para detalhes completos do contrato, consulte [`BACKEND_INTEGRATION.md`](./BACKEND_INTEGRATION.md).
-
----
-
-## Rotas da aplicação
-
-| Rota | Página |
-|------|--------|
-| `/catalog` | Catálogo / vitrine (página inicial) |
-| `/dashboard` | Dashboard com KPIs |
-| `/products` | Gestão de produtos |
-| `/sales` | Histórico e registro de vendas |
-| `/donations` | Doações recebidas e doadas |
-| `/reports` | Relatórios e exportação CSV |
-
----
-
-## Deploy
-
-O projeto gera assets estáticos em `dist/` após `npm run build`. Compatível com:
-
-- **Vercel**, **Netlify**, **Cloudflare Pages** — SPA com fallback para `index.html`
-- Qualquer servidor estático (Nginx, S3 + CloudFront)
-
-Configure as variáveis `VITE_*` no painel do provedor **antes** do build — Vite embute esses valores no bundle.
-
----
-
-## Segurança
-
-- `.env.local` e variantes estão no `.gitignore` — não commitar credenciais
-- Headers de segurança configurados no `vite.config.ts` (dev server)
-- Tokens de autenticação armazenados em `sessionStorage` (quando implementado)
-- Variáveis `VITE_*` são expostas no cliente — nunca coloque secrets sensíveis nelas
-
----
-
-## Contribuindo
-
-1. Crie uma branch a partir de `main`
-2. Mantenha o padrão de features em `src/features/`
-3. Execute `npm run type-check` e `npm run build` antes do PR
-4. Siga as convenções de ESLint e Prettier do projeto
-
----
-
-## Licença
-
-Projeto privado da Liga Feminina de Combate ao Câncer (LCCC). Consulte os mantenedores para uso e distribuição.
-
----
-
-## Repositório
-
-**GitHub:** [github.com/JulinhoHGR/LFCCC-FRONT](https://github.com/JulinhoHGR/LFCCC-FRONT)

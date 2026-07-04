@@ -29,13 +29,13 @@ export interface Product {
   name: string;
   description: string;
   category: ProductCategory;
-  sizes: ClothingSize[];
+  sizes: string[];
   colors: string[];
   price: number;
-  promoPrice?: number;
+  promoPrice: number | null;
   costPrice: number;
   quantity: number;
-  imageUrl?: string;
+  imageUrl: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

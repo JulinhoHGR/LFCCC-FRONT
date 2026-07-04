@@ -1,37 +1,30 @@
-/**
- * API Response Types
- *
- * Define a estrutura esperada das respostas do backend FastAPI.
- * O backend deve retornar JSON nestes formatos.
- */
+// Tipos de resposta alinhados com o contrato do backend.
+// Todos os endpoints (exceto /reports) retornam StandardResponse<T> ou ListResponse<T>.
 
 export interface ApiErrorDetail {
-  field?: string;
+  field: string;
   message: string;
 }
 
 export interface ApiErrorResponse {
   status: number;
   message: string;
-  details?: ApiErrorDetail[];
-  timestamp?: string;
+  timestamp: string;
+  details?: ApiErrorDetail[]; // presente apenas em erros 422
 }
 
-export interface ApiSuccessResponse<T> {
-  status: 'success' | 'error';
-  data?: T;
-  message?: string;
+/** Envelope de recurso único */
+export interface StandardResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
 }
 
-export interface ApiListResponse<T> {
-  status: 'success' | 'error';
+/** Envelope de lista */
+export interface ListResponse<T> {
+  success: boolean;
+  message: string;
   data: T[];
-  pagination?: {
-    page: number;
-    pageSize: number;
-    total: number;
-    totalPages: number;
-  };
 }
 
 export class ApiError extends Error {

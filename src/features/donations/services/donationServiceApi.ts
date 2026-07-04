@@ -1,19 +1,12 @@
-/**
- * Donations API Service (Refatorado para Backend)
- *
- * FastAPI deve implementar:
- *   GET    /api/donations       -> lista doações
- *   POST   /api/donations       -> registra doação
- *   DELETE /api/donations/{id}  -> remove doação
- */
+// Service de doações com API + fallback para localStorage quando offline.
 
 import { apiClient } from '@/shared/api/client';
 import { apiConfig } from '@/shared/config/api.config';
 import { storage } from '@/shared/utils/storage';
 import { sanitizeText } from '@/shared/utils/formatters';
+import type { StandardResponse, ListResponse } from '@/shared/api/types';
 import type { Donation, DonationFormData } from '@/entities/donation.types';
 
-// Fallback local
 import { donationService as localDonationService } from './donationService';
 
 const STORAGE_KEY = 'donations';
@@ -21,7 +14,7 @@ const STORAGE_KEY = 'donations';
 export const donationServiceApi = {
   async getAll(): Promise<Donation[]> {
     try {
-      const response = await apiClient.get<{ data: Donation[] }>(apiConfig.endpoints.donations);
+      const response = await apiClient.get<ListResponse<Donation>>(apiConfig.endpoints.donations);
       storage.set(STORAGE_KEY, response.data);
       return response.data;
     } catch (error) {
@@ -51,8 +44,11 @@ export const donationServiceApi = {
     };
 
     try {
-      const response = await apiClient.post<Donation>(apiConfig.endpoints.donations, payload);
-      return response;
+      const response = await apiClient.post<StandardResponse<Donation>>(
+        apiConfig.endpoints.donations,
+        payload,
+      );
+      return response.data;
     } catch (error) {
       if (apiConfig.enableOfflineFallback) {
         console.warn('[donationService] Usando fallback local:', error);

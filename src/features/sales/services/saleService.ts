@@ -23,6 +23,7 @@ function buildSeedSales(products: Product[]): Sale[] {
       paymentMethod: 'pix',
       size: 'M',
       color: 'Branco',
+      notes: null,
       createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
     },
     {
@@ -38,6 +39,7 @@ function buildSeedSales(products: Product[]): Sale[] {
       paymentMethod: 'cartao_credito',
       size: '40',
       color: 'Azul Médio',
+      notes: null,
       createdAt: new Date(now.getTime() - 5 * 60 * 60 * 1000).toISOString(),
     },
     {
@@ -53,6 +55,7 @@ function buildSeedSales(products: Product[]): Sale[] {
       paymentMethod: 'dinheiro',
       size: 'G',
       color: 'Preto',
+      notes: null,
       createdAt: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(),
     },
     {
@@ -67,6 +70,8 @@ function buildSeedSales(products: Product[]): Sale[] {
       customerName: 'Fernanda Oliveira',
       paymentMethod: 'cartao_debito',
       size: 'P',
+      color: null,
+      notes: null,
       createdAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString(),
     },
     {
@@ -78,9 +83,11 @@ function buildSeedSales(products: Product[]): Sale[] {
       unitPrice: products[1].price,
       discount: 5,
       total: products[1].price * 2 * 0.95,
+      customerName: null,
       paymentMethod: 'pix',
       size: '38',
       color: 'Preto',
+      notes: null,
       createdAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
     },
   ];
@@ -110,11 +117,11 @@ export const saleService = {
       unitPrice: product.price,
       discount,
       total,
-      customerName: data.customerName ? sanitizeText(data.customerName) : undefined,
+      customerName: data.customerName ? sanitizeText(data.customerName) : null,
       paymentMethod: data.paymentMethod,
-      size: data.size ? sanitizeText(data.size) : undefined,
-      color: data.color ? sanitizeText(data.color) : undefined,
-      notes: data.notes ? sanitizeText(data.notes) : undefined,
+      size: data.size ? sanitizeText(data.size) : null,
+      color: data.color ? sanitizeText(data.color) : null,
+      notes: data.notes ? sanitizeText(data.notes) : null,
       createdAt: new Date().toISOString(),
     };
 

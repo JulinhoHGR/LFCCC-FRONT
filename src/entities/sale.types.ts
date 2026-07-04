@@ -2,18 +2,18 @@ export type PaymentMethod = 'dinheiro' | 'cartao_credito' | 'cartao_debito' | 'p
 
 export interface Sale {
   id: string;
-  productId: string;
+  productId: string | null;
   productName: string;
   productSku: string;
   quantity: number;
   unitPrice: number;
   discount: number;
   total: number;
-  customerName?: string;
+  customerName: string | null;
   paymentMethod: PaymentMethod;
-  size?: string;
-  color?: string;
-  notes?: string;
+  size: string | null;
+  color: string | null;
+  notes: string | null;
   createdAt: string;
 }
 

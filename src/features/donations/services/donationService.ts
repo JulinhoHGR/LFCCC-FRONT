@@ -12,6 +12,7 @@ function buildSeedDonations(): Donation[] {
       id: uuidv4(),
       direction: 'recebida',
       donorName: 'Família Oliveira',
+      recipientName: null,
       description: 'Roupas infantis em bom estado',
       category: 'roupas',
       productType: 'Camisetas e calças infantis',
@@ -23,8 +24,10 @@ function buildSeedDonations(): Donation[] {
       id: uuidv4(),
       direction: 'recebida',
       donorName: 'João Pereira',
+      recipientName: null,
       description: 'Contribuição em dinheiro',
       category: 'dinheiro',
+      productType: null,
       monetaryValue: 150,
       notes: '',
       createdAt: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
@@ -33,6 +36,7 @@ function buildSeedDonations(): Donation[] {
       id: uuidv4(),
       direction: 'recebida',
       donorName: 'Anônimo',
+      recipientName: null,
       description: 'Sapatos adultos, tamanhos variados',
       category: 'calcados',
       productType: 'Sapatos e tênis adulto',
@@ -43,7 +47,7 @@ function buildSeedDonations(): Donation[] {
     {
       id: uuidv4(),
       direction: 'doada',
-      donorName: '',
+      donorName: null,
       recipientName: 'Maria — Paciente Ala B',
       description: 'Kit roupas para paciente internada',
       category: 'roupas',
@@ -68,15 +72,14 @@ export const donationService = {
     const donation: Donation = {
       id: uuidv4(),
       direction: data.direction,
-      donorName: data.direction === 'recebida' ? sanitizeText(data.donorName) || 'Anônimo' : '',
-      recipientName:
-        data.direction === 'doada' ? sanitizeText(data.recipientName) || undefined : undefined,
+      donorName: data.direction === 'recebida' ? sanitizeText(data.donorName) || 'Anônimo' : null,
+      recipientName: data.direction === 'doada' ? sanitizeText(data.recipientName) || null : null,
       description: sanitizeText(data.description),
       category: data.category,
       productType:
         data.category !== 'dinheiro' && data.productType.trim()
           ? sanitizeText(data.productType)
-          : undefined,
+          : null,
       monetaryValue: Math.max(0, parseFloat(data.monetaryValue) || 0),
       notes: sanitizeText(data.notes),
       createdAt: new Date().toISOString(),

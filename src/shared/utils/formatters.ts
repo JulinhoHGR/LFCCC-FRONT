@@ -33,7 +33,7 @@ export function formatPercentage(value: number): string {
   }).format(value / 100);
 }
 
-/** Strip potential XSS characters from user input before storing */
+/** Strips < > ' " to prevent XSS before storing user input */
 export function sanitizeText(text: string): string {
   return text.trim().replace(/[<>'"]/g, '');
 }

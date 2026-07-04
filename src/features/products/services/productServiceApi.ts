@@ -1,30 +1,12 @@
-/**
- * Product API Service (Refatorado para Backend)
- *
- * Este é um exemplo de como refatorar os services para chamar backend.
- *
- * Estratégia:
- * 1. Se backend responde: use dados do backend
- * 2. Se backend falha E enableOfflineFallback=true: volta ao localStorage
- * 3. Se backend falha E enableOfflineFallback=false: lança erro
- *
- * Para usar no seu projeto:
- * - Mude import em ProductsContext: use productServiceApi em vez de productService
- * - FastAPI deve implementar endpoints:
- *   GET  /api/products          -> lista produtos
- *   POST /api/products          -> cria produto
- *   PUT  /api/products/{id}     -> atualiza produto
- *   DELETE /api/products/{id}   -> deleta produto
- *   PATCH /api/products/{id}/stock -> atualiza estoque
- */
+// Service de produtos com API + fallback para localStorage quando offline.
 
 import { apiClient } from '@/shared/api/client';
 import { apiConfig } from '@/shared/config/api.config';
 import { storage } from '@/shared/utils/storage';
 import { sanitizeText } from '@/shared/utils/formatters';
+import type { StandardResponse, ListResponse } from '@/shared/api/types';
 import type { Product, ProductFormData, ProductCategory } from '@/entities/product.types';
 
-// Fallback: usar service local como backup
 import { productService as localProductService } from './productService';
 
 const STORAGE_KEY = 'products';
@@ -46,18 +28,13 @@ function generateSku(category: ProductCategory): string {
   return `${prefix}-${suffix}`;
 }
 
-/**
- * Service que tenta chamar API, com fallback para localStorage
- */
 export const productServiceApi = {
   async list(): Promise<Product[]> {
     try {
-      const response = await apiClient.get<{ data: Product[] }>(apiConfig.endpoints.products);
-      // Sincroniza localStorage com dados do backend
-      storage.set(STORAGE_KEY, response.data);
+      const response = await apiClient.get<ListResponse<Product>>(apiConfig.endpoints.products);
+      storage.set(STORAGE_KEY, response.data); // mantém localStorage em sincronia
       return response.data;
     } catch (error) {
-      // Se offline, volta ao localStorage
       if (apiConfig.enableOfflineFallback) {
         console.warn('[productService] Usando fallback local:', error);
         return localProductService.list();
@@ -68,8 +45,10 @@ export const productServiceApi = {
 
   async getById(id: string): Promise<Product | null> {
     try {
-      const response = await apiClient.get<Product>(`${apiConfig.endpoints.products}/${id}`);
-      return response;
+      const response = await apiClient.get<StandardResponse<Product>>(
+        `${apiConfig.endpoints.products}/${id}`,
+      );
+      return response.data;
     } catch (error) {
       if (apiConfig.enableOfflineFallback) {
         console.warn('[productService] Usando fallback local:', error);
@@ -92,14 +71,17 @@ export const productServiceApi = {
         .filter(Boolean),
       price: Number(data.price),
       promoPrice: data.promoPrice ? Number(data.promoPrice) : undefined,
-      costPrice: 0,
+      costPrice: Number(data.costPrice) || 0,
       quantity: Number(data.quantity),
       imageUrl: data.imageUrl ? sanitizeText(data.imageUrl) : undefined,
     };
 
     try {
-      const response = await apiClient.post<Product>(apiConfig.endpoints.products, payload);
-      return response;
+      const response = await apiClient.post<StandardResponse<Product>>(
+        apiConfig.endpoints.products,
+        payload,
+      );
+      return response.data;
     } catch (error) {
       if (apiConfig.enableOfflineFallback) {
         console.warn('[productService] Usando fallback local:', error);
@@ -130,11 +112,11 @@ export const productServiceApi = {
       payload.imageUrl = data.imageUrl ? sanitizeText(data.imageUrl) : undefined;
 
     try {
-      const response = await apiClient.put<Product>(
+      const response = await apiClient.put<StandardResponse<Product>>(
         `${apiConfig.endpoints.products}/${id}`,
         payload,
       );
-      return response;
+      return response.data;
     } catch (error) {
       if (apiConfig.enableOfflineFallback) {
         console.warn('[productService] Usando fallback local:', error);
@@ -158,11 +140,11 @@ export const productServiceApi = {
 
   async updateStock(id: string, delta: number): Promise<Product> {
     try {
-      const response = await apiClient.patch<Product>(
+      const response = await apiClient.patch<StandardResponse<Product>>(
         `${apiConfig.endpoints.products}/${id}/stock`,
         { delta },
       );
-      return response;
+      return response.data;
     } catch (error) {
       if (apiConfig.enableOfflineFallback) {
         console.warn('[productService] Usando fallback local:', error);

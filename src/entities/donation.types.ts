@@ -1,15 +1,21 @@
-export type DonationCategory = 'dinheiro' | 'roupas' | 'calcados';
+export type DonationCategory =
+  | 'dinheiro'
+  | 'roupas'
+  | 'calcados'
+  | 'acessorios'
+  | 'alimentos'
+  | 'outros';
 
 export type DonationDirection = 'recebida' | 'doada';
 
 export interface Donation {
   id: string;
   direction: DonationDirection;
-  donorName: string;
-  recipientName?: string;
+  donorName: string | null;
+  recipientName: string | null;
   description: string;
   category: DonationCategory;
-  productType?: string;
+  productType: string | null;
   monetaryValue: number;
   notes: string;
   createdAt: string;
@@ -30,6 +36,9 @@ export const DONATION_CATEGORIES: Record<DonationCategory, string> = {
   dinheiro: 'Dinheiro',
   roupas: 'Roupas',
   calcados: 'Calçados',
+  acessorios: 'Acessórios',
+  alimentos: 'Alimentos',
+  outros: 'Outros',
 };
 
 export const DONATION_DIRECTIONS: Record<DonationDirection, string> = {

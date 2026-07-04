@@ -1,18 +1,6 @@
-/**
- * useApiError Hook
- *
- * Hook para usar em componentes para lidar com erros de API
- * de forma consistente (offline, timeout, validation, etc).
- *
- * Uso:
- * const { errorMessage, handleError } = useApiError();
- *
- * try {
- *   await api.post(...);
- * } catch (error) {
- *   handleError(error);
- * }
- */
+// Hook para normalizar erros de API em componentes (offline, timeout, validação).
+//
+// Uso: const { errorMessage, handleError, clearError } = useApiError();
 
 import { useState, useCallback } from 'react';
 import { ApiError, OfflineError } from '@/shared/api/types';

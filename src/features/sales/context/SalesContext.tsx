@@ -10,7 +10,6 @@ import {
 import type { Sale, SaleFormData } from '@/entities/sale.types';
 import type { Product } from '@/entities/product.types';
 import { saleServiceApi as saleService } from '../services/saleServiceApi';
-import { useProductsContext } from '@/features/products/context/ProductsContext';
 
 interface SalesState {
   sales: Sale[];
@@ -53,18 +52,15 @@ export function SalesProvider({ children }: { children: ReactNode }) {
     error: null,
   });
 
-  const { state: productsState } = useProductsContext();
-
   const refresh = useCallback(async () => {
-    if (productsState.loading) return;
     dispatch({ type: 'LOADING' });
     try {
-      const sales = await saleService.list(productsState.products);
+      const sales = await saleService.list();
       dispatch({ type: 'LOADED', payload: sales });
     } catch {
       dispatch({ type: 'ERROR', payload: 'Erro ao carregar vendas.' });
     }
-  }, [productsState.loading, productsState.products]);
+  }, []);
 
   useEffect(() => {
     void refresh();

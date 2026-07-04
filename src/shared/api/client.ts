@@ -1,14 +1,4 @@
-/**
- * HTTP Client
- *
- * Camada genérica para comunicação com backend FastAPI.
- * Inclui:
- * - Retry automático
- * - Timeout
- * - Error handling
- * - Token management (pronto para autenticação)
- * - Request/response interceptors
- */
+// HTTP client com retry, timeout, interceptors e injeção de auth token.
 
 import { apiConfig } from '@/shared/config/api.config';
 import { ApiError, OfflineError, type ApiErrorResponse } from './types';
@@ -45,44 +35,26 @@ export class HttpClient {
     this.interceptors = config.interceptors || {};
   }
 
-  /**
-   * GET request
-   */
   async get<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: 'GET' });
   }
 
-  /**
-   * POST request
-   */
   async post<T>(endpoint: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: 'POST', body });
   }
 
-  /**
-   * PUT request
-   */
   async put<T>(endpoint: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: 'PUT', body });
   }
 
-  /**
-   * PATCH request
-   */
   async patch<T>(endpoint: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: 'PATCH', body });
   }
 
-  /**
-   * DELETE request
-   */
   async delete<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: 'DELETE' });
   }
 
-  /**
-   * Generic request method with retry logic
-   */
   private async request<T>(endpoint: string, options: RequestOptions, retryCount = 0): Promise<T> {
     const url = this.buildUrl(endpoint);
     const timeout = options.timeout || this.defaultTimeout;
@@ -97,7 +69,6 @@ export class HttpClient {
       config.body = JSON.stringify(options.body);
     }
 
-    // Interceptor: on request
     if (this.interceptors.onRequest) {
       config = await this.interceptors.onRequest(config);
     }
@@ -109,7 +80,6 @@ export class HttpClient {
       const response = await fetch(url, { ...config, signal: controller.signal });
       clearTimeout(timeoutId);
 
-      // Interceptor: on response
       let finalResponse = response;
       if (this.interceptors.onResponse) {
         finalResponse = await this.interceptors.onResponse(response);
@@ -118,30 +88,25 @@ export class HttpClient {
       if (!finalResponse.ok) {
         const errorData = await this.parseErrorResponse(finalResponse);
         const error = new ApiError(finalResponse.status, errorData.message, errorData.details);
-
-        // Interceptor: on error
-        if (this.interceptors.onError) {
-          throw await this.interceptors.onError(error);
-        }
+        if (this.interceptors.onError) throw await this.interceptors.onError(error);
         throw error;
       }
 
-      const data = await finalResponse.json();
+      // 204 No Content — DELETE e alguns PATCH retornam sem body
+      const data = finalResponse.status === 204 ? undefined : await finalResponse.json();
       return data as T;
     } catch (error) {
-      // Retry logic para erros de rede e timeouts
+      // Retry com exponential backoff para erros de rede e timeout
       if (
         retryCount < this.maxRetries &&
         (error instanceof TypeError || error instanceof DOMException)
       ) {
-        const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff
+        const delay = Math.pow(2, retryCount) * 1000;
         await new Promise((resolve) => setTimeout(resolve, delay));
         return this.request<T>(endpoint, options, retryCount + 1);
       }
 
-      if (error instanceof ApiError) {
-        throw error;
-      }
+      if (error instanceof ApiError) throw error;
 
       if (error instanceof DOMException && error.name === 'AbortError') {
         throw new ApiError(408, 'Requisição expirou. Tente novamente.');
@@ -156,60 +121,44 @@ export class HttpClient {
   }
 
   private buildUrl(endpoint: string): string {
-    // Se já tem protocolo, não adiciona baseUrl
-    if (endpoint.startsWith('http')) {
-      return endpoint;
-    }
-
-    // Remove barras duplicadas
+    if (endpoint.startsWith('http')) return endpoint;
     const base = this.baseUrl.endsWith('/') ? this.baseUrl.slice(0, -1) : this.baseUrl;
     const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-
     return `${base}${path}`;
   }
 
   private async parseErrorResponse(response: Response): Promise<ApiErrorResponse> {
     try {
-      const data = await response.json();
-      return data as ApiErrorResponse;
+      return (await response.json()) as ApiErrorResponse;
     } catch {
       return {
         status: response.status,
         message: response.statusText || 'Erro desconhecido',
+        timestamp: new Date().toISOString(),
       };
     }
   }
 
-  /**
-   * Set auth token (para autenticação futura)
-   */
   setAuthToken(token: string | null): void {
     if (token) {
-      // Guardar em sessionStorage/localStorage conforme necessário
       sessionStorage.setItem('api_token', token);
     } else {
       sessionStorage.removeItem('api_token');
     }
   }
 
-  /**
-   * Get auth token
-   */
   getAuthToken(): string | null {
     return sessionStorage.getItem('api_token');
   }
 }
 
-// Export singleton instance
+// Singleton — injetado em todos os serviços
 export const apiClient = new HttpClient({
   interceptors: {
     onRequest: async (config) => {
       const token = sessionStorage.getItem('api_token');
       if (token) {
-        config.headers = {
-          ...config.headers,
-          Authorization: `Bearer ${token}`,
-        };
+        config.headers = { ...config.headers, Authorization: `Bearer ${token}` };
       }
       return config;
     },

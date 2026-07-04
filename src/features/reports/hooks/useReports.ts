@@ -66,13 +66,14 @@ export function useReports(
       { name: string; sku: string; revenue: number; units: number }
     >();
     for (const s of filtered) {
-      const existing = byProduct.get(s.productId) ?? {
+      const key = s.productId ?? s.productName; // productId pode ser null (produto deletado)
+      const existing = byProduct.get(key) ?? {
         name: s.productName,
         sku: s.productSku,
         revenue: 0,
         units: 0,
       };
-      byProduct.set(s.productId, {
+      byProduct.set(key, {
         ...existing,
         revenue: existing.revenue + s.total,
         units: existing.units + s.quantity,
